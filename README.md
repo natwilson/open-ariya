@@ -45,6 +45,18 @@ The project's own car in Home Assistant, every value read locally from the OBD p
 
 ![Doors and windows open or closed, key in the cabin, and the four tire pressures and temperatures](docs/images/doors-windows-tires.png)
 
+**Charging**, live and from the car's own log of its last charges:
+
+![Charge state, the last charge from the car's log (start and end charge, duration, mean power), and live AC charging values](docs/images/charging.png)
+
+**Motor, inverter, climate and heat pump:**
+
+![Gear, drive mode, motor and inverter temperatures, climate settings, and the heat pump's compressor, heater and refrigerant values](docs/images/motor-climate-heat-pump.png)
+
+**12 V battery, DC/DC converter and car status**, with the car's own counters of Ready starts, charge starts and wakes:
+
+![12 V battery voltage and current, DC/DC converter state, car state, and the Ready start, charge start and wake counters](docs/images/12v-car-status.png)
+
 **A charge limiter** the car doesn't have, built with the car's state of charge and a ChargePoint Home Flex:
 
 ![Charge limiter set to stop at 90 %, beside the ChargePoint charger's status and amperage limit](docs/images/charge-limiter.png)
