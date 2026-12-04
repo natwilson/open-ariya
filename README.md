@@ -33,6 +33,22 @@ All of it from one car in about six weeks, and every finding comes with its form
 
 Every value with its ID, formula and confidence: `REFERENCE.md`.
 
+## What it looks like
+
+The project's own car in Home Assistant, every value read locally from the OBD port:
+
+**All 96 cells**, each shown against the pack average, with pack balance and health:
+
+![Cell map: each of the 96 cells' millivolts above or below the pack average, by battery module](docs/images/cell-map.png)
+
+**Doors, windows and tires**, with live tire temperatures:
+
+![Doors and windows open or closed, key in the cabin, and the four tire pressures and temperatures](docs/images/doors-windows-tires.png)
+
+**A charge limiter** the car doesn't have, built with the car's state of charge and a ChargePoint Home Flex:
+
+![Charge limiter set to stop at 90 %, beside the ChargePoint charger's status and amperage limit](docs/images/charge-limiter.png)
+
 ## What people could build with it
 
 - **A Home Assistant dashboard that is actually live:** charge level, range estimate, plug state and charging power,
