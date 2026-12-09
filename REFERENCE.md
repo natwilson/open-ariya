@@ -31,9 +31,12 @@ Evolve+, front-wheel drive, 91 kWh, US. Other versions are untested: see `CONTRI
 - **The first reply after a wake is unreliable:** zeros, stale values, or a fixed false pattern (state of charge
   about 47 %, energy about 78 kWh, odometer 0). Discard it.
 - **Car state** is DA `3315`: 5 Ready, 4 off but awake (also plugged in and not charging, waiting for a charge timer,
-  or running remote climate), 1 charging. Powertrain modules answer in every state, so poll it first.
+  running remote climate, or powered on without Ready), 1 charging. Powertrain modules answer in every state, so poll
+  it first, and check for 5 before reading a body module: the dash can look ready when the car isn't.
 - **12 V:** the DC/DC converter floats at 13.03–13.11 V, charges at 14.0 / 14.6 V and is off at 12.95 V or below.
-  A 12 V reading above 13 V means the DC/DC is running, not that the car is on.
+  A 12 V reading above 13 V means the DC/DC is running, not that the car is on. From power on to Ready the DC/DC is
+  off and the 12 V sits at 12.05–12.4 V (about 35 s); under a heavy 12 V load (seat and wheel heat in the cold) the
+  float can read 12.97–12.99 V at the port.
 
 ## Rules for reading
 
@@ -84,14 +87,16 @@ Request `18DADBF1`, reply `18DAF1DB`. Any state. The main source for the pack.
 | 9008 | Number (1-96) of the cell with the highest voltage | x + 1 (cell 1–96) |  | strong |
 | 9009 | Lowest cell voltage | x ÷ 1024 | V | strong |
 | 900A | Number (1-96) of the cell with the lowest voltage | x + 1 (cell 1–96) |  | strong |
-| 900D | Battery current from the main CPU; + = charging | (x − 48000) × 0.025 | A | strong |
+| 9001 | The battery controller's own state of charge: 3 points above the dash from 15 to 55 %, the gap closing in a straight line to 0 at about 93 % | x ÷ 100 − 3 | % | strong |
+| 900D | Battery current from the main CPU; + = charging (48002, not 48000, is the true zero: + 0.05 A) | (x − 48002) × 0.025 | A | strong |
 | 900E | Maximum regeneration / chargeable power the pack accepts | x × 0.01 | kW | strong |
-| 900F | Maximum discharge power available | x × 0.01 | kW | medium |
+| 900F | Maximum discharge power available (207.96 kW cap, falling below about 30 % on the dash: 175 kW at 15 %) | x × 0.01 | kW | strong |
 | 9012 | Pack average temperature | x ÷ 16 − 40 | °C | strong |
 | 9013 | Pack minimum temperature | x ÷ 16 − 40 | °C | strong |
 | 9014 | Pack maximum temperature | x ÷ 16 − 40 | °C | strong |
-| 9018 | Maximum charge (regeneration) power | x × 0.01 | kW | strong |
+| 9018 | Maximum charge (regeneration) power: capped by pack temperature (147–148 kW from 14 °C), tapering once the highest cell reaches about 3.72 V, halved while AC charging | x × 0.01 | kW | strong |
 | 9021–903F, 9041–905F, 9061–907F, 9081–9083 | Cell voltages 1–96 (no 9040, 9060, 9080) | x ÷ 1024 | V | strong |
+| 91B9 / 91BA | Weakest / strongest cell's charge, same scale as 9001; compare them only after a rest (the gap grows to 3–5 points under charge) | x ÷ 100 − 3 | % | medium-strong |
 | 91C1 | Pack lifetime since first power-up, minutes (stands still in Ready and charging, then jumps) | x | min | medium |
 | 91C6 | Pack DC resistance, charge direction | x × 0.25 | mΩ | medium |
 | 91C7 | Pack DC resistance, discharge direction | x × 0.25 | mΩ | medium |
@@ -99,6 +104,7 @@ Request `18DADBF1`, reply `18DAF1DB`. Any state. The main source for the pack.
 | 91CD | Battery coolant temperature | x ÷ 16 − 40 | °C | strong |
 | 9210 | Complete charges counter | x |  | medium-strong |
 | 9215 | Partial charges counter | x |  | medium-strong |
+| 924F | Total amp-hours moved by cell balancing | (x − 0x80000000) ÷ 1024 | Ah | medium |
 | 924A | Energy health (SOH-E) model, current | x × 0.01 | % | medium |
 | 924B | Energy health (SOH-E) model, previous | x × 0.01 | % | medium |
 | 924C | Energy health (SOH-E) algorithm value | x × 0.01 | % | medium |
@@ -107,7 +113,8 @@ Request `18DADBF1`, reply `18DAF1DB`. Any state. The main source for the pack.
 | 9261 | Battery controller clock: minutes since first activation (the clock used by the charge logs) | x | min | strong |
 | 9267 | Energy health (SOH-E) resistance model | x × 0.01 | % | medium |
 | 9270–9278 | Session log of the last 32 drives and charges: type (3 AC charge, 6 drive, 9 DC charge), start and end time, start and end distance (32 counts per km) |  |  | medium |
-| 9284 | Traction battery current; + = discharging, - = charging | −(signed x) ÷ 1000, + = discharge | A | strong |
+| 9284 | Traction battery current. The raw value is + while charging; the decode here flips it so + = discharging | −(signed x) ÷ 1000, + = discharge | A | strong |
+| 92C1 | 9001 in whole percent, rounded down | x − 3 | % | medium |
 
 ### DA: Vehicle control module (VCM)
 
@@ -128,6 +135,7 @@ Request `18DADAF1`, reply `18DAF1DA`. Any state. Car state, charging, climate po
 | 221F | Chargeable power (= DB 900E) | x × 0.05 | kW | strong |
 | 222A | A/C refrigerant pressure (relative) | x × 0.1 | bar | medium |
 | 28C7 | Front air flap (shutter) PWM command | x × 0.392157 | % | medium |
+| 2947 | Hood: 0 shut, 1 open. Reads open until fully latched (on the safety catch alone it still reads open). Any state | x |  | medium-strong |
 | 2A7F | 12 V producer voltage set point | x × 0.01 | V | medium |
 | 2A87 | DC/DC voltage set point (13.00 float, 14.50 charging the 12 V battery) | x × 0.01 | V | strong |
 | 2AB4 | Battery-loop pump PWM (10 % = stopped) | x × 0.1 | % | medium |
@@ -141,7 +149,7 @@ Request `18DADAF1`, reply `18DAF1DA`. Any state. Car state, charging, climate po
 | 2B81 | Refuse-to-sleep request (1 through every charge and for minutes after Ready off or an unplug) | x |  | medium |
 | 2B82 | Waiting for the charge timer (charge-point wake inhibited) flag | x |  | medium |
 | 2B83 | Charge connector unlock request: 1 / 2 | x |  | medium |
-| 2B84 | Ready flag / high voltage available for climate (1 / 0) | x |  | strong |
+| 2B84 | High voltage available for climate (1 / 0). Reads 1 in Ready but also with the car powered on and not Ready: use 3315 for Ready | x |  | medium |
 | 2B85 | Charge cable plugged in: 1 plugged, 0 unplugged | x |  | strong |
 | 2B88 | HV present at the DC fast-charge port: 0 / 1 | x |  | medium |
 | 2B8A | AC supply voltage | x × 0.5 | V | strong |
@@ -174,7 +182,7 @@ Request `18DADAF1`, reply `18DAF1DA`. Any state. Car state, charging, climate po
 | 327B | Climate on flag (1 with the compressor running, 0 with climate off) | x |  | medium |
 | 327C | Compressor running flag (1 while DA 327A is non-zero) | x |  | medium |
 | 330A | Pack charge current from the charger | x × 0.1 | A | strong |
-| 3315 | Car state: 5 Ready, 4 off but awake (also plugged and not charging, and waiting for a charge timer), 1 charging, 6 car off with the DC/DC running (seen once between wake and Ready) | x |  | strong |
+| 3315 | Car state: 5 Ready, 4 off but awake (also plugged and not charging, waiting for a charge timer, and powered on without Ready), 1 charging, 6 car off with the DC/DC running (seen once between wake and Ready) | x |  | strong |
 | 3317 | Energy remaining | x × 0.05 | kWh | strong |
 | 331A | On-board charger output power | x × 10 | W | strong |
 | 3324 | Power state: 3 Ready, 1 charging, 0 off | x |  | medium |
@@ -254,7 +262,7 @@ Request `743`, reply `763`. **Ready only.**
 
 | ID | Value | Decode | Unit | Confidence |
 |---|---|---|---|---|
-| 0E07 | Flag bytes: any side door open, back door, headlights, Ready, parking brake | bits |  | medium |
+| 0E07 | Flag bytes: any side door open (byte 0 = 04 with the driver's door open), back door, headlights, Ready, parking brake. Not the hood | bits |  | medium |
 | 0E09 | Outside temperature as on the dash | A − 40 | °F | strong |
 | 0E25 | Tire pressure front right (meter) | A ÷ 4 | psi | strong |
 | 0E26 | Tire pressure front left (meter) | A ÷ 4 | psi | strong |
@@ -293,10 +301,15 @@ Request `744`, reply `764`. **Ready only.**
 | 411C | Cooling fan request | x | % | medium-strong |
 | 411D | Heat pump mode: 1 cooling, 2 dehumidify + heat (series), 3 dehumidify + heat (parallel), 4 heating, 5 de-ice, 6 standby | x |  | strong |
 | 4125 | Climate on: 1 on, 2 off | x |  | medium |
+| 4127 | Steering wheel heater flag: 1 off, 2 on | x |  | medium |
 | 4128 | Intake request: 1 fresh air, 2 recirculation | x |  | strong |
+| 412B | Passenger seat heater flag: level + 1 (1 off, 4 high) | x |  | medium |
+| 412F | Steering wheel heater mode: 2 auto, 1 manual | x |  | medium |
 | 4131 | Climate off flag: 1 off, 0 on | x |  | medium |
 | 4133 | Auto: 1 auto, 2 not auto | x |  | medium |
 | 4137 | Intake door state: 2 fresh, 1 recirculation | x |  | medium |
+| 4139 | Rear left seat heater flag: level + 1 | x |  | medium |
+| 413A | Rear right seat heater flag: level + 1 | x |  | medium |
 | 413C | Fan-only flag: 1 fan only, 2 normal | x |  | medium-strong |
 | 413D | A/C power permitted by the VCM (9,000 W with climate on) | x × 10 | W | strong |
 | 4143 | Evaporator target temperature | x ÷ 4 − 50 | °C | medium-strong |
@@ -305,10 +318,13 @@ Request `744`, reply `764`. **Ready only.**
 | 4146 | Grille shutter close request to the VCM | x ≥ 128 → 1, else 0 |  | medium-strong |
 | 4148 | Compressor power in use (scale open: 20-45 W per count) | x × 20 | W | medium |
 | 4159 | Blower on: 1 on, 0 off | x |  | medium |
-| 433B | Heated steering wheel request | x ≥ 128 → 1, else 0 |  | medium |
+| 433B | Heated steering wheel: 0x80 heating, 0 off (on auto, whether auto has switched it on) | x ≥ 128 → 1, else 0 |  | strong |
 | 435A | Battery cooling loop temperature | x − 50 | °C | medium |
 | 442A | Battery temperature (mean) | x − 40 | °C | medium |
 | 444E | Driver seat heater level in use: 0 off, 1 low, 2 medium, 3 high (on auto, the level auto chose) | A |  | strong |
+| 4450 | Passenger seat heater level in use: 0–3, as 444E (auto steps it down too) | A |  | medium-strong |
+| 4451 | Rear left seat heater level: 0–3 (fixed levels, no auto) | A |  | medium-strong |
+| 4452 | Rear right seat heater level: 0–3 (fixed levels, no auto) | A |  | medium-strong |
 
 ### 745: Body control module (BCM)
 
@@ -320,7 +336,7 @@ Request `745`, reply `765`. **Ready only, and never with the car locked** (one r
 | 4027, 402A, 402C, 402F, 4032, 4034, 4191 | Lock state | 00 unlocked, 80 locked |  | strong |
 | 4128–412E | Charge timer weekday flags |  |  | medium |
 | 414C / 414B / 414D | Charge timer: start hour, start minute, duration in minutes (schedules 2–5 in 412F–4159) | x |  | medium |
-| 608C / 608D / 60FE | Event log of the last 120 door, lock and unlock events, each with time and cause (60FE: 1D app, 15 auto unlock at power off, 12 speed lock, 08 hands-free, 06 fob, 01 from inside) |  |  | medium |
+| 608C / 608D / 60FE | Event log of the last 120 door, lock and unlock events, newest first, each with a 0.1 s time stamp and cause. 608C: 10–13 a side door opened, 14 back door opened, 17–1A a side door closed, 1B back door closed, 01 lock, 06 / 07 unlock. 60FE: 1D app, 15 auto unlock at power off, 12 speed lock, 08 hands-free, 06 fob, 01 from inside |  |  | medium-strong |
 | 60B8 | Driver seat belt: 0 buckled, 1 unbuckled | x ≥ 128 → 1, else 0 |  | strong |
 | 60FA | Passenger front door: 1 shut, 2 open | x |  | strong |
 | 60FB | Driver door: 1 shut, 2 open | x |  | strong |
@@ -330,6 +346,8 @@ Request `745`, reply `765`. **Ready only, and never with the car locked** (one r
 | 6194 | Window front right: 1 closed, 5 partly open, 7 fully down | x |  | strong |
 | 619D | Window rear right: 1 closed, 5 partly open, 7 fully down | x |  | strong |
 | 619E | Window rear left: 1 closed, 5 partly open, 7 fully down | x |  | strong |
+| 61AD | Sunroof glass position: 1 shut; odd values are positions, even values between two (12 with the glass open a little) | x |  | medium-strong |
+| 61AE | Sunshade position: 1 shut, 2 just open, 5 half, 7 three-quarters, 9 fully open | x |  | medium-strong |
 | 6300–6303 | Tire pressures | x × 7.5 | mbar | strong |
 | 6310 | Tire temperature, wheel 1 (live, BCM) | x − 30 | °C | strong |
 | 6311 | Tire temperature, wheel 2 | x − 30 | °C | strong |
@@ -365,10 +383,13 @@ Request `74D`, reply `76D`. **Ready only.**
 | ID | Value | Decode | Unit | Confidence |
 |---|---|---|---|---|
 | 6005 | 12 V battery voltage at the IPDM | x ÷ 1000 | V | medium-strong |
+| 601A | Hood: 2 shut, 1 open, 0 unavailable (open until fully latched) | x |  | medium-strong |
+| 601C / 601D | Extra Feeding (12 V top-up) duration and request | x |  | medium |
 | 6046 | 12 V battery current, + = charging | signed 32-bit x × 0.025 | A | medium |
 | 6048 | 12 V battery temperature, estimated | x − 40 | °C | medium |
 | 604F | 12 V load current (auxiliaries) | x × 0.1 | A | medium |
 | 6055 | 12 V battery charge gauge | x × 0.01 | % | medium |
+| 605C | Minutes since the 12 V producer (DC/DC) last stopped; keeps counting into the next Ready | x | min | medium |
 | 6079 | 12 V producer (DC/DC) current, estimated | x × 0.1 | A | medium |
 
 ### 79D: Electric shift
@@ -386,6 +407,7 @@ Request `70C`, reply `700`. **Ready only.**
 
 | ID | Value | Decode | Unit | Confidence |
 |---|---|---|---|---|
+| 011D | e-Step (e-Pedal): 1 on, 0 off. Also 0426 byte 0 bit 0x20 and 0611 byte 0 bit 0x40 | x |  | medium-strong |
 | 0500 | Drive mode: 0 Standard, 1 Eco, 2 Sport | x |  | strong |
 
 ### 7CA: Telematics unit (TCU)
@@ -399,14 +421,17 @@ Request `7CA`, reply `7DA`. **Ready only.** Its full read holds SIM and network 
 
 ## Still to find
 
-The hood switch, e-Pedal state, passenger and rear seat heaters, cabin temperature against a thermometer, battery
-heating and cooling in action, and everything during a DC fast charge (none captured yet).
+Cabin temperature against a thermometer, battery heating and cooling in action, headlights and wipers, and
+everything during a DC fast charge (none captured yet). The center storage drawer is wired to its own switches and
+isn't on any bus, so it can't be read.
 
 ## Not available over OBD
 
 These live in CAN signals between modules, not in anything the port can ask for:
 
-- **Range shown on the dash.** Energy left (DB `91C8`) × about 3.8–3.95 mi/kWh tracks it well.
+- **Range shown on the dash.** It follows energy left (DB `91C8`): 151 mi at 41.6 kWh and 12 °C is 3.63 mi per kWh,
+  one reading so far, so the factor isn't pinned down yet. Real driving from charge to charge has given about 3.25 mi
+  per kWh of 91C8, so the dash's figure runs optimistic.
 - **Time to full.** Rule of thumb at Level 2: (99.5 − state of charge) ÷ 8 % per hour + 0.8 h.
 - **Drive computer averages** (mi/kWh, trip).
 - **Charge limit:** no setting found; probably none on this car.
@@ -414,8 +439,9 @@ These live in CAN signals between modules, not in anything the port can ask for:
 
 ## Ruled out
 
-Tempting candidates that proved wrong, so nobody repeats them: DA `32EA` is not plug state or charge level; DA
-`308A` is the proximity voltage and TCU `0121` the heading, neither is range; DB `900E` is power, not capacity;
-DA `3222` / `3223`, DF `727A` and DB `91D1` / `91D2` are not charge counts (91D1 / 91D2 are time-in-bin histories);
-DA `2191` and climate 744 `4148` / `4179` are not the cabin heater (744 `4148` is compressor power; the heater is DA
-`314F`); DA `29FA` is DC/DC load, not power; DF `7277`–`7279` are not time to full.
+Tempting candidates that proved wrong, so nobody repeats them: DA `32EA` is not plug state or charge level; DA `308A`
+is the proximity voltage and TCU `0121` the heading, neither is range; DB `900E` is power, not capacity; DA `3222` /
+`3223`, DF `727A` and DB `91D1` / `91D2` are not charge counts (91D1 / 91D2 are time-in-bin histories); 70C `0404` /
+`0406` are not e-Step (both 0 with it on); DA `2191` and climate 744 `4148` / `4179` are not the cabin heater (744
+`4148` is compressor power; the heater is DA `314F`); DA `29FA` is DC/DC load, not power; DF `7277`–`7279` are not
+time to full.

@@ -26,9 +26,9 @@ All of it from one car in about six weeks, and every finding comes with its form
 |---|---|
 | **Battery** | State of charge as on the dash, health, energy left, pack voltage and current, **all 96 cell voltages**, highest and lowest cell, pack and coolant temperatures, maximum charge and regeneration power, complete and partial charge counts |
 | **Charging** | Plugged in, charging, waiting for the timer; AC voltage, current and power; charger output; the J1772 pilot duty and voltage (what the charge point offers); **the last 10 charges** with start, duration, start and end charge and mean power; the charge timer settings |
-| **Driving** | Speed, gear, drive mode, motor speed and torque, power-module temperatures, odometer, **GPS position (every 10 s) and compass heading** in degrees from true north, held while stopped |
-| **Climate** | **Heater power, compressor power and total climate power**, compressor speed, heat pump valves, set temperature, fan, outside temperature, driver seat and steering wheel heater |
-| **Body** | Each door, each window, locks, **seat belts (all five seats)**, key in the cabin, tire pressures and live tire temperatures |
+| **Driving** | Speed, gear, drive mode, e-Step on or off, motor speed and torque, power-module temperatures, odometer, **GPS position (every 10 s) and compass heading** in degrees from true north, held while stopped |
+| **Climate** | **Heater power, compressor power and total climate power**, compressor speed, heat pump valves, set temperature, fan, outside temperature, **all four seat heaters** and the steering wheel heater |
+| **Body** | Each door, each window, **sunroof and sunshade position**, hood, locks, **seat belts (all five seats)**, key in the cabin, tire pressures and live tire temperatures |
 | **The car's own memory** | A **120-event log of every door, lock and unlock with its cause** (app, fob, hands-free, auto relock), the last 21 wakes and why, power-state history, the last 32 drives and charges, 12 V battery current and the DC/DC converter's state |
 
 Every value with its ID, formula and confidence: `REFERENCE.md`.
