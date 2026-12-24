@@ -46,7 +46,8 @@ Evolve+, front-wheel drive, 91 kWh, US. Other versions are untested: see `CONTRI
   appears, stop.
 - **One thing talks to the car at a time.** Pause any polling (an always-in adapter, Home Assistant, an app) before
   reading by hand.
-- **Powertrain modules** (DA, DB, DC, DD, DE, DF) and the heat pump (98) can be read in any state.
+- **Powertrain modules** (DA, DB, DC, DD, DE, DF) and the heat pump (98) can be read in any state. The AWD rear
+  inverter (E5) has only been read in Ready.
 - **Body modules only in Ready:** meter 743, climate 744, BCM 745, key unit 799, IPDM 74D, shift 79D, chassis 70C,
   TCU 7CA, AV unit 747, HUD 60, gateway D4, back door 713 and the others not listed above. Reads while charging
   were followed by communication trouble codes in the BCM.
@@ -69,7 +70,9 @@ inverter; 98 heat pump; 10 standard OBD responder; 743 meter; 744 climate comput
 control module; 79D electric shift; 799 Intelligent Key; 74D IPDM E/R; 713 automatic back door; D4 gateway; 60 HUD;
 7CA TCU (reply 7DA); 7D8 charge-port PLC unit (reply 7C8); 7DC front camera (reply 7DD); 7B7 around view monitor
 (reply 7BA); 7C3 ADAS unit (reply 7C9); 7D4 rear side radar (reply 7D5); E2, 2D, 742, 723, 73D, 74E, 752 safety
-modules; 74F seat memory; 7AA wireless charger; 73F (no service 22). 35 in all.
+modules; 74F seat memory; 7AA wireless charger; 73F (no service 22). 35 in all on the front-wheel-drive car.
+
+AWD adds E5, the rear inverter.
 
 ## Decoded values
 
@@ -234,6 +237,25 @@ Request `18DADFF1`, reply `18DAF1DF`. Any state; live values in Ready.
 | 726E | Power module (phase) temperature 4 of 6 | x − 40 | °C | strong |
 | 726F | Power module (phase) temperature 5 of 6 | x − 40 | °C | strong |
 | 7270 | Power module (phase) temperature 6 of 6 | x − 40 | °C | strong |
+
+### E5: Rear inverter (AWD only)
+
+Request `18DAE5F1`, reply `18DAF1E5`. Read in Ready only so far. From one 2023 Platinum+ e-4ORCE, 91 kWh, US
+([#4](https://github.com/natwilson/open-ariya/issues/4)), not from the car the rest of this file comes from. It uses
+the front inverter's (DF) IDs and decodes.
+
+| ID | Value | Decode | Unit | Confidence |
+|---|---|---|---|---|
+| 2001 | Rear motor speed (signed) | signed x ÷ 2 | rpm | strong |
+| 2002 | Rear motor torque (+ drive, - regen) | signed x ÷ 64 | N·m | medium |
+| 720F | Inverter state: 3 Ready (the only state read so far) | x |  | medium |
+| 7265 | Rear motor temperature (likely, as on DF) | x − 40 | °C | medium |
+| 7269 | Rear inverter temperature (likely, as on DF) | x − 40 | °C | medium |
+
+- The rear motor turns at about 0.86 × the front motor's speed (four pairs of reads, 0.852–0.864). That is the
+  difference in gearing: 7.679 rear and 8.896 front on AWD give 0.863.
+- E5 refuses `7234` (`7F 22 31`), DF's estimated rotor temperature.
+- Its ID maps also list `726B`–`7270`, the six power-module temperatures on DF. Not decoded on E5 yet.
 
 ### 98: Heat pump control unit
 

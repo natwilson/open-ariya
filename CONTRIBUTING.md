@@ -1,6 +1,6 @@
 # Contributing
 
-Thank you for helping map the Ariya. Every finding in this repo so far comes from one car (2024, Evolve+, front-wheel
+Thank you for helping map the Ariya. Nearly every finding in this repo comes from one car (2024, Evolve+, front-wheel
 drive, 91 kWh, US), so a read from any other version is valuable, even a short one.
 
 ## Before you start
@@ -26,7 +26,8 @@ Which modules answer, and where their ID maps differ, is the quickest way to fin
 - **ID maps:** read `DFDF` and each `DFxx` it lists, and compare them with ours to find new or missing IDs without a
   full sweep.
 
-On AWD, look especially for a module that isn't in our table (a rear inverter) and for rear motor values on DA and DF.
+On AWD, the rear inverter answers at E5. Its power-module temperatures (`726B`–`7270`) and any rear motor values on DA
+are still to be confirmed.
 
 ### 3. Decode something new
 

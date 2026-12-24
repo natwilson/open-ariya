@@ -130,11 +130,11 @@ hit `BUFFER FULL`); single values work everywhere. Tested profiles for other app
 
 | Version | Status |
 |---|---|
-| 2024, Evolve+, front-wheel drive, 91 kWh (87 usable), US | **Confirmed**: every finding here |
+| 2024, Evolve+, front-wheel drive, 91 kWh (87 usable), US | **Confirmed**: every finding here except the E5 table |
 | 66 kWh pack | Untested. Same 96 series cell groups, so the cell voltage IDs should carry over; 12 battery modules instead of 16, so fewer module temperatures |
-| AWD (e-4ORCE) | Untested. A rear motor and inverter: expect an extra module address and rear motor values |
+| AWD (e-4ORCE) | **Started**: the rear inverter answers at E5, with rear motor speed, torque and temperatures (2023 Platinum+, 91 kWh, US, [#4](https://github.com/natwilson/open-ariya/issues/4)). The other modules are unconfirmed |
 | Other trims (BOSE audio, other options) | Untested. The BOSE amplifier is a separate unit; this car has none |
-| 2023 and 2025+ model years, other markets | Untested. Software versions and module part numbers may differ |
+| 2023 and 2025+ model years, other markets | Untested, apart from the 2023 AWD reads above. Software versions and module part numbers may differ |
 
 **Own one of the untested versions? One short read session in your driveway could confirm dozens of values.**
 
