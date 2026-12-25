@@ -280,7 +280,12 @@ the front inverter's (DF) IDs and decodes.
 - The rear motor turns at about 0.86 × the front motor's speed (four pairs of reads, 0.852–0.864). That is the
   difference in gearing: 7.679 rear and 8.896 front on AWD give 0.863.
 - E5 refuses `7234` (`7F 22 31`), DF's estimated rotor temperature.
-- Its ID maps also list `726B`–`7270`, the six power-module temperatures on DF. Not decoded on E5 yet.
+- **ID maps:** E5 lists 303 IDs and DF 304, and 272 are the same. Every difference is in block 72xx:
+  - Only on DF: `7207`, `7208`, `720C`, `7215`, `722F`, `7231`–`724B`. That includes DF's stator (`7233`), rotor (`7234`) and
+    inverter coolant (`724B`) temperatures.
+  - Only on E5: `7209`–`720B`, `7219`, `722A`, `722B`, `724C`–`7264`. None is decoded yet. `724C`–`7264` starts right where DF's
+    own run ends, so it may hold the rear versions of the same values (lead).
+- Both list `726B`–`7270`, the six power-module temperatures on DF. Not decoded on E5 yet.
 
 ### 98: Heat pump control unit
 
