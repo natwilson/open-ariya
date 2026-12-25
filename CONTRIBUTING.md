@@ -26,8 +26,8 @@ Which modules answer, and where their ID maps differ, is the quickest way to fin
 - **ID maps:** read `DFDF` and each `DFxx` it lists, and compare them with ours to find new or missing IDs without a
   full sweep.
 
-On AWD, the rear inverter answers at E5. Its power-module temperatures (`726B`–`7270`) and any rear motor values on DA
-are still to be confirmed.
+On AWD, the rear inverter answers at E5. Its block `724C`–`7264`, any rear motor values on DA, and what the module at 0B is
+are still open.
 
 ### 3. Decode something new
 

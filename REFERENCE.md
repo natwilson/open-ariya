@@ -72,7 +72,8 @@ control module; 79D electric shift; 799 Intelligent Key; 74D IPDM E/R; 713 autom
 (reply 7BA); 7C3 ADAS unit (reply 7C9); 7D4 rear side radar (reply 7D5); E2, 2D, 742, 723, 73D, 74E, 752 safety
 modules; 74F seat memory; 7AA wireless charger; 73F (no service 22). 35 in all on the front-wheel-drive car.
 
-AWD adds E5, the rear inverter.
+AWD adds E5, the rear inverter. The same AWD car also answers at 0B (`18DA0BF1`), not identified yet. Its `DFDF` reply is a
+short list of block numbers (01, 03, DF, EC, ED, EF, F0, F1, FD), not a 32-byte bit map.
 
 ## Decoded values
 
@@ -272,20 +273,24 @@ the front inverter's (DF) IDs and decodes.
 | ID | Value | Decode | Unit | Confidence |
 |---|---|---|---|---|
 | 2001 | Rear motor speed (signed) | signed x ÷ 2 | rpm | strong |
-| 2002 | Rear motor torque (+ drive, - regen) | signed x ÷ 64 | N·m | medium |
+| 2002 | Rear motor torque (+ drive, - regen) | signed x ÷ 64 | N·m | medium-strong |
 | 720F | Inverter state: 3 Ready (the only state read so far) | x |  | medium |
 | 7265 | Rear motor temperature (likely, as on DF) | x − 40 | °C | medium |
 | 7269 | Rear inverter temperature (likely, as on DF) | x − 40 | °C | medium |
+| 726B–7270 | Rear power module (phase) temperatures 1–6 | x − 40 | °C | strong |
 
-- The rear motor turns at about 0.86 × the front motor's speed (four pairs of reads, 0.852–0.864). That is the
-  difference in gearing: 7.679 rear and 8.896 front on AWD give 0.863.
+- The rear motor turns at 0.86 × the front motor's speed (median of 42 pairs on one drive, most within 0.854–0.868).
+  That is the difference in gearing: 7.679 rear and 8.896 front on AWD give 0.863.
+- **The rear motor often rests.** On that drive its torque was 0 in about half the reads above 1,000 rpm while the front motor
+  drove on, and its power modules then settled at about 15–20 °C against mostly 25–48 °C at the front. Its peak was 303 N·m, pulling away.
+- **Power modules:** they jump within seconds of a hard pull (peak 95 °C at 189 N·m) and are back near 20 °C seconds later.
+- **`7265` front and rear** both read 13 °C on a cold start; after 12 minutes, 5 of them moving, 27 °C front and 20 °C rear.
 - E5 refuses `7234` (`7F 22 31`), DF's estimated rotor temperature.
 - **ID maps:** E5 lists 303 IDs and DF 304, and 272 are the same. Every difference is in block 72xx:
   - Only on DF: `7207`, `7208`, `720C`, `7215`, `722F`, `7231`–`724B`. That includes DF's stator (`7233`), rotor (`7234`) and
     inverter coolant (`724B`) temperatures.
   - Only on E5: `7209`–`720B`, `7219`, `722A`, `722B`, `724C`–`7264`. None is decoded yet. `724C`–`7264` starts right where DF's
     own run ends, so it may hold the rear versions of the same values (lead).
-- Both list `726B`–`7270`, the six power-module temperatures on DF. Not decoded on E5 yet.
 
 ### 98: Heat pump control unit
 
