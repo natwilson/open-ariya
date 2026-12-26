@@ -72,8 +72,11 @@ control module; 79D electric shift; 799 Intelligent Key; 74D IPDM E/R; 713 autom
 (reply 7BA); 7C3 ADAS unit (reply 7C9); 7D4 rear side radar (reply 7D5); E2, 2D, 742, 723, 73D, 74E, 752 safety
 modules; 74F seat memory; 7AA wireless charger; 73F (no service 22). 35 in all on the front-wheel-drive car.
 
-AWD adds E5, the rear inverter. The same AWD car also answers at 0B (`18DA0BF1`), not identified yet. Its `DFDF` reply is a
-short list of block numbers (01, 03, DF, EC, ED, EF, F0, F1, FD), not a 32-byte bit map.
+AWD adds E5, the rear inverter. The same car, a Platinum+, also answers at 0B (`18DA0BF1`), not identified yet; it may come with the
+trim rather than with AWD. Its ID maps are plain lists, one byte per entry, not 32-byte bit maps: `DFDF` lists the blocks and
+each `DFxx` the low bytes of its IDs. They give 0100–0109, 0110–0115, 01F0–01F6, 0341, EF01, F010–F012, F0D0, F0D1, F182, F187,
+F188, F18A, F18C, F190, F191, F194, F195, F1A0–F1A2 and FD00–FD02. `DFEC` and `DFED` are listed but refused. None of the IDs
+has been read yet.
 
 ## Decoded values
 
@@ -251,7 +254,7 @@ Request `18DADFF1`, reply `18DAF1DF`. Any state; live values in Ready.
 | 7206 | Vehicle speed worked out by the inverter; no sign in reverse, 65535 when not valid | x × 0.01 | km/h | medium |
 | 7213 | Minute (on the battery controller's 9261 clock) of the last wake from sleep | x | min | medium |
 | 7233 | Motor stator temperature (= 7265 + 1) | x − 40 | °C | medium |
-| 7234 | Estimated motor (rotor) temperature. Not valid while charging: it runs down to −40 and stays there | x − 40 | °C | medium |
+| 7234 | Estimated motor (rotor) temperature, a model rather than a sensor. After a sleep it usually starts at 19 °C whatever the motor's real temperature, so ignore it until the car has driven. Not valid while charging: it runs down to −40 and stays there | x − 40 | °C | medium |
 | 724B | Inverter coolant temperature | x − 40 | °C | medium |
 | 7265 | Motor temperature (likely; = 700F / 512) | x − 40 | °C | medium |
 | 7266 | Motor temperature (follows VCM DA 3063) | x − 40 | °C | medium |
