@@ -26,8 +26,8 @@ Which modules answer, and where their ID maps differ, is the quickest way to fin
 - **ID maps:** read `DFDF` and each `DFxx` it lists, and compare them with ours to find new or missing IDs without a
   full sweep.
 
-On AWD, the rear inverter answers at E5. Its block `724C`–`7264`, any rear motor values on DA, and what the module at 0B is
-are still open.
+On AWD, the rear inverter answers at E5. The rest of its block `724C`–`7264` and any rear motor values on DA are still open. So are
+the values of the 12 V lithium sub battery at 0B, on cars with ProPILOT Assist 2.0.
 
 ### 3. Decode something new
 

@@ -72,11 +72,13 @@ control module; 79D electric shift; 799 Intelligent Key; 74D IPDM E/R; 713 autom
 (reply 7BA); 7C3 ADAS unit (reply 7C9); 7D4 rear side radar (reply 7D5); E2, 2D, 742, 723, 73D, 74E, 752 safety
 modules; 74F seat memory; 7AA wireless charger; 73F (no service 22). 35 in all on the front-wheel-drive car.
 
-AWD adds E5, the rear inverter. The same car, a Platinum+, also answers at 0B (`18DA0BF1`), not identified yet; it may come with the
-trim rather than with AWD. Its ID maps are plain lists, one byte per entry, not 32-byte bit maps: `DFDF` lists the blocks and
-each `DFxx` the low bytes of its IDs. They give 0100–0109, 0110–0115, 01F0–01F6, 0341, EF01, F010–F012, F0D0, F0D1, F182, F187,
-F188, F18A, F18C, F190, F191, F194, F195, F1A0–F1A2 and FD00–FD02. `DFEC` and `DFED` are listed but refused. None of the IDs
-has been read yet.
+AWD adds E5, the rear inverter.
+
+The same car, a Platinum+, also answers at 0B (`18DA0BF1`): very likely the 12 V lithium sub battery that comes with ProPILOT
+Assist 2.0. Its code P1A00-49 belongs to that battery in the service manual. Part number 244109093R, supplier 15N8000000. Its ID
+maps are plain lists, one byte per entry, not 32-byte bit maps: `DFDF` lists the blocks and each `DFxx` the low bytes of its IDs.
+They give 0100–0109, 0110–0115, 01F0–01F6, 0341, EF01, F010–F012, F0D0, F0D1, F182, F187, F188, F18A, F18C, F190, F191, F194,
+F195, F1A0–F1A2 and FD00–FD02. `DFEC` and `DFED` are listed but refused. The values in 01xx and 0341 haven't been read yet.
 
 ## Decoded values
 
@@ -253,7 +255,7 @@ Request `18DADFF1`, reply `18DAF1DF`. Any state; live values in Ready.
 | 7212 | Odometer | x × 0.01 | km | strong |
 | 7206 | Vehicle speed worked out by the inverter; no sign in reverse, 65535 when not valid | x × 0.01 | km/h | medium |
 | 7213 | Minute (on the battery controller's 9261 clock) of the last wake from sleep | x | min | medium |
-| 7233 | Motor stator temperature (= 7265 + 1) | x − 40 | °C | medium |
+| 7233 | Motor stator temperature (follows 7265, within a few degrees) | x − 40 | °C | medium |
 | 7234 | Estimated motor (rotor) temperature, a model rather than a sensor. After a sleep it usually starts at 19 °C whatever the motor's real temperature, so ignore it until the car has driven. Not valid while charging: it runs down to −40 and stays there | x − 40 | °C | medium |
 | 724B | Inverter coolant temperature | x − 40 | °C | medium |
 | 7265 | Motor temperature (likely; = 700F / 512) | x − 40 | °C | medium |
@@ -278,6 +280,11 @@ the front inverter's (DF) IDs and decodes.
 | 2001 | Rear motor speed (signed) | signed x ÷ 2 | rpm | strong |
 | 2002 | Rear motor torque (+ drive, - regen) | signed x ÷ 64 | N·m | medium-strong |
 | 720F | Inverter state: 3 Ready (the only state read so far) | x |  | medium |
+| 724C | High voltage at the rear inverter (likely, as DF 7238) | x × 0.1 | V | medium |
+| 725D | Estimated rear rotor temperature (likely; starts at 19 °C after a sleep, like DF 7234) | x − 40 | °C | medium |
+| 725E | Rear stator temperature (likely; follows 7265, usually 4–6 °C above it) | x − 40 | °C | medium |
+| 7260 | Rear motor speed, coarse; below 2000 in reverse | (x − 2000) × 10 | rpm | medium-strong |
+| 7264 | Inverter coolant temperature (0–1 °C above DF 724B in every pair) | x − 40 | °C | medium |
 | 7265 | Rear motor temperature (likely, as on DF) | x − 40 | °C | medium |
 | 7269 | Rear inverter temperature (likely, as on DF) | x − 40 | °C | medium |
 | 726B–7270 | Rear power module (phase) temperatures 1–6 | x − 40 | °C | strong |
@@ -292,8 +299,14 @@ the front inverter's (DF) IDs and decodes.
 - **ID maps:** E5 lists 303 IDs and DF 304, and 272 are the same. Every difference is in block 72xx:
   - Only on DF: `7207`, `7208`, `720C`, `7215`, `722F`, `7231`–`724B`. That includes DF's stator (`7233`), rotor (`7234`) and
     inverter coolant (`724B`) temperatures.
-  - Only on E5: `7209`–`720B`, `7219`, `722A`, `722B`, `724C`–`7264`. None is decoded yet. `724C`–`7264` starts right where DF's
-    own run ends, so it may hold the rear versions of the same values (lead).
+  - Only on E5: `7209`–`720B`, `7219`, `722A`, `722B`, `724C`–`7264`. `724C`–`7264` starts right where DF's own run ends and holds
+    rear versions of the same kind of values. The five decoded ones are in the table.
+- **Still open in `724C`–`7264`**, from one drive: `724F` follows motor speed (about 0.115 × rpm); `7250`, `7253` and `725F` move with
+  torque, `7250` and `725F` resting at 1100 and 600; `7252` and `7259` rise slowly; `7261` rests at 1200 and drops at high speed, with
+  `7262` always 600 below it; `724E` is 1, now and then 2. Constant: `724D` 4, `7256` 1, `725B` 500, `725C` 497–501. Always 0:
+  `7251`, `7254`, `7255`, `7257`, `7258`, `725A`, `7263`.
+- **Stored codes:** `19 04 <code> FF` returns snapshots, two records of 150 IDs per code. `F0D0` in them is the odometer in km. `19 06` is
+  refused (`7F 19 12`).
 
 ### 98: Heat pump control unit
 
