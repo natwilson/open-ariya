@@ -57,8 +57,9 @@ Evolve+, front-wheel drive, 91 kWh, US. Other versions are untested: see `CONTRI
   752, and the camera and driver-assistance units (7DC, 7C3, 7B7, 7D4). Their trouble codes can be read. The one
   exception tried is the seat belts (752 `2004`, see its table).
 - **Use only OBD pins 6 / 14.** Don't let an adapter probe other pins or channels: on this car pin 7 is the occupant
-  detection unit's line, and pins 3 / 11 and 12 / 13 are Ethernet. On a WiCAN Pro that means never running "Detect
-  my vehicle" or Quick Setup's vehicle step, and never enabling the MS CAN or CH CAN channels.
+  detection unit's line, and pins 3 / 11 and 12 / 13 are Ethernet. On a WiCAN Pro (version 6 firmware) that means
+  setting the OBD protocol to 7 instead of Automatic, not running "Detect my vehicle" or Quick Setup's vehicle step (when the
+  car doesn't answer on CAN, the search goes on to K-line on pin 7), and never enabling the MS CAN or CH CAN channels.
 - Confidence: **strong** = checked against the dash, another module or a recorded event many times; **medium** =
   fits every reading so far, fewer of them; **lead** = a candidate not yet confirmed. Leads stay out of the tables
   until they are confirmed.
@@ -257,6 +258,7 @@ Request `18DADFF1`, reply `18DAF1DF`. Any state; live values in Ready.
 | 7213 | Minute (on the battery controller's 9261 clock) of the last wake from sleep | x | min | medium |
 | 7233 | Motor stator temperature (follows 7265, within a few degrees) | x − 40 | °C | medium |
 | 7234 | Estimated motor (rotor) temperature, a model rather than a sensor. After a sleep it usually starts at 19 °C whatever the motor's real temperature, so ignore it until the car has driven. Not valid while charging: it runs down to −40 and stays there | x − 40 | °C | medium |
+| 7241 | Motor power maximum torque: 300 in Ready, 0 otherwise (seen parked only) | (x − 600) ÷ 2 | N·m | medium |
 | 724B | Inverter coolant temperature | x − 40 | °C | medium |
 | 7265 | Motor temperature (likely; = 700F / 512) | x − 40 | °C | medium |
 | 7266 | Motor temperature (follows VCM DA 3063) | x − 40 | °C | medium |
@@ -281,9 +283,16 @@ the front inverter's (DF) IDs and decodes.
 | 2002 | Rear motor torque (+ drive, - regen) | signed x ÷ 64 | N·m | medium-strong |
 | 720F | Inverter state: 3 Ready (the only state read so far) | x |  | medium |
 | 724C | High voltage at the rear inverter (likely, as DF 7238) | x × 0.1 | V | medium |
+| 724E | Power / regeneration status: 1 power (also at rest), 2 regeneration | x |  | medium |
+| 724F | Rear motor maximum power at the present speed (= 7261 torque × 7260 speed) | x ÷ 4 | kW | medium-strong |
+| 725B | Oil pump speed, commanded (constant 500 so far) | x | rpm | medium |
+| 725C | Oil pump speed, actual (497–501 so far) | x | rpm | medium |
 | 725D | Estimated rear rotor temperature (likely; starts at 19 °C after a sleep, like DF 7234) | x − 40 | °C | medium |
 | 725E | Rear stator temperature (likely; follows 7265, usually 4–6 °C above it) | x − 40 | °C | medium |
+| 725F | Rear motor estimated torque (+ drive, - regen) | (x − 600) ÷ 2 | N·m | medium |
 | 7260 | Rear motor speed, coarse; below 2000 in reverse | (x − 2000) × 10 | rpm | medium-strong |
+| 7261 | Rear motor power maximum torque: 300 at rest, lower near 6,000 rpm | (x − 600) ÷ 2 | N·m | medium-strong |
+| 7262 | Rear motor regeneration maximum torque (same limit as 7261 so far) | x ÷ 2 | N·m | medium |
 | 7264 | Inverter coolant temperature (0–1 °C above DF 724B in every pair) | x − 40 | °C | medium |
 | 7265 | Rear motor temperature (likely, as on DF) | x − 40 | °C | medium |
 | 7269 | Rear inverter temperature (likely, as on DF) | x − 40 | °C | medium |
@@ -300,11 +309,14 @@ the front inverter's (DF) IDs and decodes.
   - Only on DF: `7207`, `7208`, `720C`, `7215`, `722F`, `7231`–`724B`. That includes DF's stator (`7233`), rotor (`7234`) and
     inverter coolant (`724B`) temperatures.
   - Only on E5: `7209`–`720B`, `7219`, `722A`, `722B`, `724C`–`7264`. `724C`–`7264` starts right where DF's own run ends and holds
-    rear versions of the same kind of values. The five decoded ones are in the table.
-- **Still open in `724C`–`7264`**, from one drive: `724F` follows motor speed (about 0.115 × rpm); `7250`, `7253` and `725F` move with
-  torque, `7250` and `725F` resting at 1100 and 600; `7252` and `7259` rise slowly; `7261` rests at 1200 and drops at high speed, with
-  `7262` always 600 below it; `724E` is 1, now and then 2. Constant: `724D` 4, `7256` 1, `725B` 500, `725C` 497–501. Always 0:
-  `7251`, `7254`, `7255`, `7257`, `7258`, `725A`, `7263`.
+    rear versions of the same kind of values, in another order. The decoded ones are in the table.
+- **How `724E`–`7262` were named:** @Saturn49 matched them to the diagnostic tool's item names and checked them on the same drive.
+  `724F` ÷ 4 equals torque limit × speed (median ratio 1.00 over about 90 reads). The front inverter agrees: `7241` reads 1200 in
+  Ready and 600 when not in Ready, which is 300 and 0 N·m, and `723A` reads 1100 with the car charging and the motor still.
+- **Still open in `724C`–`7264`:** `7250` is likely the inverter's estimated DC current, (x − 1100) ÷ 2 A, with the ÷ 2 unproven.
+  `7252` and `7253` may be the motor's and inverter's normalised temperatures in %. `7259` − 40 may be the motor oil temperature or a
+  coolant: DF `7239`, its likely front twin, follows the battery coolant. Constant: `724D` 4, `7256` 1. Always 0: `7251`,
+  `7254`, `7255`, `7257`, `7258`, `725A`, `7263`.
 - **Stored codes:** `19 04 <code> FF` returns snapshots, two records of 150 IDs per code. `F0D0` in them is the odometer in km. `19 06` is
   refused (`7F 19 12`).
 
